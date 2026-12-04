@@ -45,10 +45,12 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)"
 if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/victory-launcher.py" ]; then
   cp "$SCRIPT_DIR/victory-launcher.py" "$TARGET_DIR/victory-launcher.py"
+  [ -f "$SCRIPT_DIR/discord-rpc.py" ] && cp "$SCRIPT_DIR/discord-rpc.py" "$TARGET_DIR/discord-rpc.py"
 else
   curl -fsSL "$REPO_RAW/victory-launcher.py" -o "$TARGET_DIR/victory-launcher.py"
+  curl -fsSL "$REPO_RAW/discord-rpc.py" -o "$TARGET_DIR/discord-rpc.py"
 fi
-chmod +x "$TARGET_DIR/victory-launcher.py"
+chmod +x "$TARGET_DIR/victory-launcher.py" "$TARGET_DIR/discord-rpc.py"
 
 mkdir -p "$HOME/.local/share/applications"
 cat > "$HOME/.local/share/applications/victory-xmem.desktop" <<EOF

@@ -89,6 +89,7 @@ class VictoryLauncher(QMainWindow):
         self.setWindowTitle("VIctory-xmem Launcher")
         self.resize(660, 620)
         self.proc: QProcess | None = None
+        self.drpc_proc: QProcess | None = None
         bg_path = REPO_DIR / "local" / "launcher-bg.jpg"
         self._bg_pixmap = QPixmap(str(bg_path)) if bg_path.is_file() else QPixmap()
 
@@ -180,6 +181,8 @@ class VictoryLauncher(QMainWindow):
         self.kbm_chk = QCheckBox("PC Keyboard & Mouse")
         self.dualsense_chk = QCheckBox("DualSense Features")
         self.skip_warm_chk = QCheckBox("Skip Pipeline Warming (VICTORY_WARM=0)")
+        self.drpc_chk = QCheckBox("Discord Rich Presence")
+        self.drpc_chk.toggled.connect(self._on_drpc_toggled)
 
         checks_grid.addWidget(self.fullscreen_chk, 0, 0)
         checks_grid.addWidget(self.rt_chk, 0, 1)
@@ -187,6 +190,7 @@ class VictoryLauncher(QMainWindow):
         checks_grid.addWidget(self.kbm_chk, 1, 1)
         checks_grid.addWidget(self.dualsense_chk, 2, 0)
         checks_grid.addWidget(self.skip_warm_chk, 2, 1)
+        checks_grid.addWidget(self.drpc_chk, 3, 0)
         form.addRow(checks_grid)
 
         layout.addWidget(settings_box)
@@ -282,6 +286,7 @@ class VictoryLauncher(QMainWindow):
         self.kbm_chk.setChecked(vals.get("VICTORY_KBM_PC") == "1")
         self.dualsense_chk.setChecked(vals.get("VICTORY_DUALSENSE") == "1")
         self.skip_warm_chk.setChecked(vals.get("VICTORY_WARM") == "0")
+        self.drpc_chk.setChecked(vals.get("LAUNCHER_DRPC", "1") != "0")
 
     def _set_combo(self, cb: QComboBox, value: str) -> None:
         idx = cb.findText(value)
@@ -317,6 +322,7 @@ class VictoryLauncher(QMainWindow):
             "VICTORY_KBM_PC": "1" if self.kbm_chk.isChecked() else None,
             "VICTORY_DUALSENSE": "1" if self.dualsense_chk.isChecked() else None,
             "VICTORY_WARM": "0" if self.skip_warm_chk.isChecked() else None,
+            "LAUNCHER_DRPC": "1" if self.drpc_chk.isChecked() else "0",
         }
         write_run_conf(RUN_CONF, updates)
         self.log_box.append(f"Saved {RUN_CONF}")
@@ -403,6 +409,31 @@ class VictoryLauncher(QMainWindow):
             ["bash", "-c", "systemctl --user stop 'um-play-*.scope' 2>/dev/null || true"],
             check=False,
         )
+
+    def _on_drpc_toggled(self, checked: bool) -> None:
+        if checked:
+            self._start_drpc()
+        else:
+            self._stop_drpc()
+
+    def _start_drpc(self) -> None:
+        drpc_script = REPO_DIR / "discord-rpc.py"
+        if not drpc_script.is_file():
+            return
+        if self.drpc_proc is not None and self.drpc_proc.state() != QProcess.ProcessState.NotRunning:
+            return
+        self.drpc_proc = QProcess(self)
+        self.drpc_proc.setWorkingDirectory(str(REPO_DIR))
+        self.drpc_proc.start(sys.executable, [str(drpc_script)])
+
+    def _stop_drpc(self) -> None:
+        if self.drpc_proc is not None and self.drpc_proc.state() != QProcess.ProcessState.NotRunning:
+            self.drpc_proc.terminate()
+            self.drpc_proc.waitForFinished(1000)
+
+    def closeEvent(self, event) -> None:  # type: ignore[override]
+        self._stop_drpc()
+        super().closeEvent(event)
 
     def paintEvent(self, event) -> None:  # type: ignore[override]
         super().paintEvent(event)
