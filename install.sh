@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_RAW="https://raw.githubusercontent.com/YOUR_USERNAME/victory-xmem-launcher/main"
+REPO_RAW="https://raw.githubusercontent.com/Cryptorial0/victory-xmem-launcher/main"
 TARGET_DIR="${1:-}"
 
 if [ -z "$TARGET_DIR" ]; then

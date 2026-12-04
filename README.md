@@ -7,13 +7,13 @@ Simple PySide6 GUI launcher for [VIctory-xmem](https://github.com/lobomfz/VIctor
 Run from anywhere (auto-detects `~/Documents/GitHub/VIctory-xmem` or prompts for the path):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YOUR_USERNAME/victory-xmem-launcher/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Cryptorial0/victory-xmem-launcher/main/install.sh | bash
 ```
 
 Or pass your `VIctory-xmem` path directly:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/YOUR_USERNAME/victory-xmem-launcher/main/install.sh | bash -s -- /path/to/VIctory-xmem
+curl -fsSL https://raw.githubusercontent.com/Cryptorial0/victory-xmem-launcher/main/install.sh | bash -s -- /path/to/VIctory-xmem
 ```
 
 ## Optional custom icon and background
