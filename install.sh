@@ -2,6 +2,7 @@
 set -euo pipefail
 
 REPO_RAW="https://raw.githubusercontent.com/Cryptorial0/victory-xmem-launcher/main"
+XMEM_REPO="https://github.com/lobomfz/VIctory-xmem.git"
 TARGET_DIR="${1:-}"
 
 if [ -z "$TARGET_DIR" ]; then
@@ -17,17 +18,46 @@ if [ -z "$TARGET_DIR" ]; then
   fi
 fi
 
-if [ -z "$TARGET_DIR" ] || [ ! -f "$TARGET_DIR/run.sh" ]; then
-  read -r -p "Path to your VIctory-xmem folder: " TARGET_DIR
+if [ -z "$TARGET_DIR" ]; then
+  DEFAULT_DIR="$HOME/Documents/GitHub/VIctory-xmem"
+  if [ -t 0 ] || [ -e /dev/tty ]; then
+    read -r -p "VIctory-xmem not found. Install path [$DEFAULT_DIR]: " TARGET_DIR </dev/tty || true
+  fi
+  TARGET_DIR="${TARGET_DIR:-$DEFAULT_DIR}"
   TARGET_DIR="${TARGET_DIR/#\~/$HOME}"
 fi
 
+# Install dependencies if VIctory-xmem needs to be cloned/built or PySide6 is missing
+install_arch_deps() {
+  sudo pacman -S --needed --noconfirm \
+    git curl unzip tar xz python pkgconf ninja meson glslang \
+    clang lld llvm mingw-w64-gcc mingw-w64-binutils rustup \
+    make flex bison libdrm libxcb libxrandr libxshmfence \
+    wayland wayland-protocols python-pyside6
+  if ! rustup show active-toolchain >/dev/null 2>&1; then
+    rustup default stable
+  fi
+}
+
 if [ ! -f "$TARGET_DIR/run.sh" ]; then
-  echo "Error: run.sh not found in '$TARGET_DIR'" >&2
-  exit 1
+  echo "Cloning VIctory-xmem into $TARGET_DIR..."
+  mkdir -p "$(dirname "$TARGET_DIR")"
+  if command -v pacman >/dev/null 2>&1; then
+    install_arch_deps
+  fi
+  git clone "$XMEM_REPO" "$TARGET_DIR"
 fi
 
 TARGET_DIR="$(cd "$TARGET_DIR" && pwd)"
+
+if [ ! -f "$TARGET_DIR/target/x86_64-pc-windows-msvc/release/victory.exe" ]; then
+  echo "Building VIctory-xmem (this will take a few minutes)..."
+  (
+    cd "$TARGET_DIR"
+    ./setup.sh
+    ./setup.sh fsr4 || true
+  )
+fi
 
 if ! python3 -c "import PySide6" 2>/dev/null; then
   echo "Installing PySide6..."
